@@ -1,0 +1,70 @@
+#lang typed/racket
+(require "tokens.rkt")
+(provide tokenize)
+
+(define (try-regex-scan [re : Regexp] [str : String]) : (U String False)
+  (let ([match-pos (regexp-match-positions re str)])
+    (and match-pos (substring str (cdar match-pos)))))
+
+(define (try-tokens [str : String]) : (Pairof String Token)
+  (define token-regex-lst : (Listof (Pairof Regexp Symbol))
+    (list (cons #px"^print\\_num\\b"    'Tok_PrintNum)
+          (cons #px"^write\\_char\\b"   'Tok_WriteChar)
+          (cons #px"^push\\_chars\\b"   'Tok_PushChars)
+          (cons #px"^clear\\_chars\\b"  'Tok_ClearChars)
+          (cons #px"^if\\b"             'Tok_If)
+          (cons #px"^else\\b"           'Tok_Else)
+          (cons #px"^\\d+"              'Tok_Int)
+          (cons #px"^(true|false)\\b"   'Tok_Bool)
+          (cons #px"^'[0-9A-Za-z .!?]'" 'Tok_Char)
+          (cons #px"^eq\\?"             'Tok_EqComp)
+          (cons #px"^\\=\\*"            'Tok_PointerAssign)
+          (cons #px"^\\="               'Tok_Assign)
+          (cons #px"^drf\\b"            'Tok_Deref)
+          (cons #px"^\\+"               'Tok_Add)
+          (cons #px"^\\-"               'Tok_Sub)
+          (cons #px"^\\("               'Tok_OpenParen)
+          (cons #px"^\\)"               'Tok_CloseParen)
+          (cons #px"^\\{"               'Tok_OpenBracket)
+          (cons #px"^\\}"               'Tok_CloseBracket)
+          (cons #px"^[a-zA-Z]\\w*"      'Tok_Id)))
+
+  (let rec ([lst : (Listof (Pairof Regexp Symbol)) token-regex-lst])
+    (match lst
+      ['() (error "Lexer error: could not tokenize input")]
+      [(cons h t)
+       (define re (car h))
+       (define tag (cdr h))
+       (define result (try-regex-scan re str))
+       (if result
+           (let ([matched (substring str 0 (- (string-length str) (string-length result)))])
+             (cons result
+                   (match tag
+                     ['Tok_PrintNum       (Tok_PrintNum)]
+                     ['Tok_WriteChar      (Tok_WriteChar)]
+                     ['Tok_PushChars      (Tok_PushChars)]
+                     ['Tok_ClearChars     (Tok_ClearChars)]
+                     ['Tok_If             (Tok_If)]
+                     ['Tok_Else           (Tok_Else)]
+                     ['Tok_Int            (Tok_Int (assert (string->number matched) exact-integer?))]
+                     ['Tok_Bool           (Tok_Bool (string=? matched "true"))]
+                     ['Tok_Char           (Tok_Char (string-ref matched 1))]
+                     ['Tok_PointerAssign  (Tok_PointerAssign)]
+                     ['Tok_Assign         (Tok_Assign)]
+                     ['Tok_Deref          (Tok_Deref)]
+                     ['Tok_EqComp         (Tok_EqComp)]
+                     ['Tok_Add            (Tok_Add)]
+                     ['Tok_Sub            (Tok_Sub)]
+                     ['Tok_OpenParen      (Tok_OpenParen)]
+                     ['Tok_CloseParen     (Tok_CloseParen)]
+                     ['Tok_OpenBracket    (Tok_OpenBracket)]
+                     ['Tok_CloseBracket   (Tok_CloseBracket)]
+                     ['Tok_Id             (Tok_Id matched)])))
+           (rec t))])))
+
+(define (tokenize [str : String]) : (Listof Token)
+    (define trimmed (string-trim str #:right? #f))
+    (if (non-empty-string? trimmed)
+        (match (try-tokens trimmed)
+            [(cons remaining tok)   (append (list tok) (tokenize remaining))])
+        '()))
