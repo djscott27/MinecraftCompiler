@@ -70,6 +70,7 @@
         [(ClearChars)           (cons (compile-clear-chars) cenv)]
         [(If c b)               (cons (compile-if c b cenv) cenv)]
         [(IfElse c b1 b2)       (cons (compile-if-else c b1 b2 cenv) cenv)]
+        [(While c b)            (cons (compile-while c b cenv) cenv)]
         [(Assignment id e p?)   (compile-assignment id e p? cenv)]))
 
 (define (compile-push-chars)  : (Listof Instr) (list (Ldi 'r14 248) (Str 'r14 'r0 0)))
@@ -92,6 +93,7 @@
 (define (compile-if [c : Expr] [b : StatementBlock] [cenv : CEnv]) : (Listof Instr)
     (let ((end-if (gensym 'if)))
     (append (compile-expr c cenv)
+            (assert-boolean 'r1)
             (list (Ldi 'r3 (value->bits #t))
                   (Cmp 'r1 'r3)
                   (Brh 'ne end-if))
@@ -101,6 +103,7 @@
 (define (compile-if-else [c : Expr] [b1 : StatementBlock] [b2 : StatementBlock] [cenv : CEnv]) : (Listof Instr)
     (let ((end-if (gensym 'ifelse)) (else-branch (gensym 'ifelse)))
     (append (compile-expr c cenv)
+            (assert-boolean 'r1)
             (list (Ldi 'r3 (value->bits #t))
                   (Cmp 'r1 'r3)
                   (Brh 'ne else-branch))
@@ -109,6 +112,18 @@
                   (Label else-branch))
             (compile-statement-block b2 cenv)
             (list (Label end-if)))))
+
+(define (compile-while [c : Expr] [b : StatementBlock] [cenv : CEnv]) : (Listof Instr)
+    (let ((loop-start (gensym 'while-start)) (loop-end (gensym 'while-end)))
+    (append (list (Label loop-start))
+            (compile-expr c cenv)
+            (assert-boolean 'r1)
+            (list (Ldi 'r3 (value->bits #t))
+                  (Cmp 'r1 'r3)
+                  (Brh 'ne loop-end))
+            (compile-statement-block b cenv)
+            (list (Jmp loop-start)
+                  (Label loop-end)))))
 
 ;; a new variable gets pushed onto the stack,
 ;; reassigning an existing one overwrites its slot in place,

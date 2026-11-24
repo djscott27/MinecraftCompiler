@@ -29,6 +29,7 @@
         [(Tok_PushChars)    (cons (PushChars) (cdr tokens))]
         [(Tok_ClearChars)   (cons (ClearChars) (cdr tokens))]
         [(Tok_If)           (parse-if (cdr tokens))]
+        [(Tok_While)        (parse-while (cdr tokens))]
         [(Tok_Id id)        (if (pair? (cdr tokens))
                                 (let ((pointer? (match (second tokens) 
                                         [(Tok_Assign)       #f]
@@ -61,6 +62,14 @@
                 (r*  (cdr pb2)))
             (cons (IfElse conde b1 b2) r*))
         (cons (If conde b1) r))))
+
+(define (parse-while [tokens : (Listof Token)]) : (Pairof Statement (Listof Token))
+    (let*   ((pcond (parse-expr tokens))
+             (conde (car pcond))
+             (pb    (parse-statement-block (cdr pcond)))
+             (b     (car pb))
+             (r     (cdr pb)))
+    (cons (While conde b) r)))
 
 (define (parse-assignment [id : String] [tokens : (Listof Token)] [pointer? : Boolean]) : (Pairof Statement (Listof Token))
     (match tokens

@@ -64,8 +64,7 @@
 
 (define (decode-integer) : (Listof Instr) (decode-type int-shift))
 (define (decode-char)    : (Listof Instr) (decode-type char-shift))
-(define (decode-pointer) : (Listof Instr) (append   (decode-type pointer-shift)
-                                                    (list (Lod 'r1 'r1 0))))
+(define (decode-pointer) : (Listof Instr) (append (decode-type pointer-shift) (list (Lod 'r1 'r1 0))))
 
 ;; assertions
 ;; r15 is reserved for assertions
@@ -82,3 +81,14 @@
 (define assert-integer : (-> Reg (Listof Instr)) (assert-type int-mask type-int))
 (define assert-char    : (-> Reg (Listof Instr)) (assert-type char-mask type-char))
 (define assert-pointer : (-> Reg (Listof Instr)) (assert-type pointer-mask type-pointer))
+(define assert-boolean : (-> Reg (Listof Instr))
+    (λ ([r : Reg])
+        (let ((correct (gensym 'bool-assert)))
+        (list   (Ldi 'r15 b-true)
+                (Cmp r 'r15)
+                (Brh 'eq correct)
+                (Ldi 'r15 b-false)
+                (Cmp r 'r15)
+                (Brh 'eq correct)
+                (Jmp 'error)
+                (Label correct)))))

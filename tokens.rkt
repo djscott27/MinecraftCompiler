@@ -6,9 +6,10 @@
 (struct Tok_PrintNum        () #:transparent)
 (struct Tok_WriteChar       () #:transparent)
 (struct Tok_PushChars       () #:transparent)
-(struct Tok_ClearChars       () #:transparent)
+(struct Tok_ClearChars      () #:transparent)
 (struct Tok_If              () #:transparent)
 (struct Tok_Else            () #:transparent)
+(struct Tok_While           () #:transparent)
 
 ;; Tokens that hold data:
 (struct Tok_Int     ([n : Integer]) #:transparent)
@@ -35,6 +36,7 @@
     Tok_ClearChars
     Tok_If
     Tok_Else
+    Tok_While
     Tok_Int 
     Tok_Bool 
     Tok_Char

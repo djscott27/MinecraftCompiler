@@ -14,6 +14,7 @@
     ClearChars
     If
     IfElse
+    While
     Assignment))
 
 ;; statement blocks are surrounded by {}
@@ -27,6 +28,7 @@
 (struct ClearChars  () #:prefab)
 (struct If          ([cond : Expr] [b : StatementBlock]) #:prefab)
 (struct IfElse      ([cond : Expr] [b1 : StatementBlock] [b2 : StatementBlock]) #:prefab)
+(struct While       ([cond : Expr] [b : StatementBlock]) #:prefab)
 (struct Assignment  ([id : String] [e : Expr] [pointer? : Boolean]) #:prefab)
 
 ;; -----------------------------------------------------------------------
