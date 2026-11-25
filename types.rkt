@@ -60,7 +60,7 @@
 (define (decode-char)    : (Listof Instr) (decode-type char-shift))
 (define (decode-pointer) : (Listof Instr) (append (decode-type pointer-shift) (list (Lod 'r1 'r1 0))))
 
-;; assertions
+;; assertions (CURRENTLY REMOVED TO MINIMIZE CODEGEN)
 ;; r15 is reserved for assertions
 (define (assert-type [mask : Integer] [type : Integer]) : (-> Reg (Listof Instr))
     (λ ([r : Reg])

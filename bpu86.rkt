@@ -4,7 +4,10 @@
 ;; Reserved registers:
 ;; r1 - return register
 ;; r2 - stack pointer
+;; r6 - #f register
 ;; r7 - heap pointer
+;; r8 - 2nd arg
+;; r9 - 3rd arg (if I ever have any 3 argument operations)
 ;; r15 - assertions
 
 ;; ---------------------------------------------------------------
