@@ -18,8 +18,6 @@
     Assignment))
 
 ;; statement blocks are surrounded by {}
-;; ; are used to seperate statements, i.e they are not needed on the final statement
-;; a ; is req. after control form statements like If and IfElse (this is turning into a weird lang)
 (struct StatementBlock ([stms : (Listof Statement)]) #:prefab)
 
 (struct PrintNum    ([e : Expr]) #:prefab)
@@ -45,6 +43,6 @@
 ;; operations are surrounded by ()  *how racket of me*
 ;; prefix-operators
 (struct Op1 ([op : Symbol] [e : Expr]) #:prefab)
-;; operations: 'drf
+;; operations: 'drf 'not
 (struct Op2 ([op : Symbol] [e1 : Expr] [e2 : Expr]) #:prefab)
-;; operations: '+ '- 'eq?
+;; operations: '+ '- 'eq? 'and 'or

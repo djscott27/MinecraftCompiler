@@ -16,7 +16,6 @@
                             0
                             (+ 1 (lookup id t)))]))
 
-;; LOD/STR offsets are sign extended 4 bits, so only [-8, 7] is reachable
 (define (stack-offset [id : String] [cenv : CEnv]) : Integer
     (let ((off (lookup id cenv)))
         (if (> off 7)
@@ -54,12 +53,9 @@
             ([stms : (Listof Statement) (StatementBlock-stms sb)]
              [env  : CEnv               cenv])
         (match stms
-            ['()        (let ((n-locals (- (length env) (length cenv))))
-                            (if (zero? n-locals)
-                                '()
-                                (list (Adi 'r2 n-locals))))]
+            ['()        '()]
             [(cons s t) (let ((r (compile-statement s env)))
-                            (append (car r) (loop t (cdr r))))])))
+                             (append (car r) (loop t (cdr r))))])))
 
 ;; returns the instructions and the env for the statements that follow
 (define (compile-statement [s : Statement] [cenv : CEnv]) : (Pairof (Listof Instr) CEnv)
@@ -137,8 +133,7 @@
                         (list (Str 'r7 'r1 0)   ;; put expr value into heap
                               (Mov 'r7 'r1))    ;; put addr into r1
                               (encode-pointer)  ;; encode tag
-                        (list (Ldi 'r3 1)       ;; inc heap pointer
-                              (Add 'r7 'r3 'r7)))
+                        (list (Adi 'r7 1)))     ;; inc heap pointer
                         '())
                     (if overwrite?
                         (list (Str 'r2 'r1 (stack-offset id cenv)))
@@ -168,6 +163,9 @@
         ;; Op1
         ['drf   (append (assert-pointer 'r1)
                         (decode-pointer))]
+        ['not   (append (assert-boolean 'r1)
+                (list   (Ldi 'r3 (bitwise-xor b-true b-false)) ;; true/false differ by one bit
+                        (Xor 'r1 'r3 'r1)))]                   ;; flip it
         ;; Op2
         ['+     (append (Pop 'r3)
                         (assert-integer 'r1)
@@ -176,13 +174,20 @@
         ['-     (append (Pop 'r3)
                         (assert-integer 'r1)
                         (assert-integer 'r3)
-                        (list (Sub 'r3 'r1 'r1)))] ;; r3 = e1, r1 = e2 -> e1 - e2
-        ['eq?   (let ((tru (gensym 'eq)) (end (gensym 'eq))) 
+                        (list (Sub 'r3 'r1 'r1)))]
+        ['eq?   (let ((end (gensym 'eq)))
                 (append (Pop 'r3)
                   (list (Cmp 'r1 'r3)
-                        (Brh 'eq tru)
+                        (Ldi 'r1 (value->bits #t))  ;; LDI doesn't touch flags
+                        (Brh 'eq end)
                         (Ldi 'r1 (value->bits #f))
-                        (Jmp end)
-                        (Label tru)
-                        (Ldi 'r1 (value->bits #t))
-                        (Label end))))]))
+                        (Label end))))]
+        ['and   (append (Pop 'r3)
+                        (assert-boolean 'r1)
+                        (assert-boolean 'r3)
+                        (list (Nor 'r1 'r3 'r1)    ;; r1 = !(r1 | r3)
+                              (Not 'r1 'r1)))]     ;; r1 = r1 | r3
+        ['or    (append (Pop 'r3)
+                        (assert-boolean 'r1)
+                        (assert-boolean 'r3)
+                        (list (And 'r1 'r3 'r1)))]))

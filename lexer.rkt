@@ -19,6 +19,9 @@
           (cons #px"^(true|false)\\b"   'Tok_Bool)
           (cons #px"^'[0-9A-Za-z .!?]'" 'Tok_Char)
           (cons #px"^eq\\?"             'Tok_EqComp)
+          (cons #px"^and\\b"            'Tok_And)
+          (cons #px"^or\\b"             'Tok_Or)
+          (cons #px"^not\\b"            'Tok_Not)
           (cons #px"^\\=\\*"            'Tok_PointerAssign)
           (cons #px"^\\="               'Tok_Assign)
           (cons #px"^drf\\b"            'Tok_Deref)
@@ -55,6 +58,9 @@
                      ['Tok_Assign         (Tok_Assign)]
                      ['Tok_Deref          (Tok_Deref)]
                      ['Tok_EqComp         (Tok_EqComp)]
+                     ['Tok_And            (Tok_And)]
+                     ['Tok_Or             (Tok_Or)]
+                     ['Tok_Not            (Tok_Not)]
                      ['Tok_Add            (Tok_Add)]
                      ['Tok_Sub            (Tok_Sub)]
                      ['Tok_OpenParen      (Tok_OpenParen)]

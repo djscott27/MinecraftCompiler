@@ -1,7 +1,6 @@
 {
     i = 0
-    clause = true
-    while clause {
+    while (not (eq? i 5)) {
         i = (+ i 1)
         if (eq? i 1) {
             write_char 'H'
@@ -17,7 +16,6 @@
         }
         if (eq? i 5) {
             write_char 'o'
-            clause = false
         }
     }
     push_chars

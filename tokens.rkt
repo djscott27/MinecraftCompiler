@@ -22,6 +22,9 @@
 (struct Tok_Assign          () #:transparent)
 (struct Tok_Deref           () #:transparent)
 (struct Tok_EqComp          () #:transparent)
+(struct Tok_And             () #:transparent)
+(struct Tok_Or              () #:transparent)
+(struct Tok_Not             () #:transparent)
 (struct Tok_Add             () #:transparent)
 (struct Tok_Sub             () #:transparent)
 (struct Tok_OpenParen       () #:transparent)
@@ -45,6 +48,9 @@
     Tok_Assign
     Tok_Deref
     Tok_EqComp
+    Tok_And
+    Tok_Or
+    Tok_Not
     Tok_Add
     Tok_Sub
     Tok_OpenParen

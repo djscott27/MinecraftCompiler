@@ -95,6 +95,9 @@
                 [(Tok_Add)      '+]
                 [(Tok_Sub)      '-]
                 [(Tok_EqComp)   'eq?]
+                [(Tok_And)      'and]
+                [(Tok_Or)       'or]
+                [(Tok_Not)      'not]
                 [_         (error "Parser error: unknown operator")]))) 
     (let*  ((pe1 (parse-expr (cdr tokens)))
             (e1  (car pe1)))
