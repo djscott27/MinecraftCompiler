@@ -19,7 +19,7 @@ Shows an integer on the number display.
 
 ```
 print_num 42
-print_num (+ x 1)
+print_num [+ x 1]
 ```
 
 ### `write_char`
@@ -48,6 +48,54 @@ Clears the character buffer. The buffer is also cleared automatically when the p
 clear_chars
 ```
 
+### `set_pixel`
+Turns one pixel of the screen buffer on or off. Nothing appears on screen until the buffer is pushed. Takes three expressions: the x coordinate, the y coordinate, and a value. The screen is 32x32, so coordinates go from 0 to 31. The pixel is turned off when the value is `false` and turned on for any other value.
+
+```
+set_pixel 3 4 true
+set_pixel x [+ y 1] on
+set_pixel 0 0 false
+```
+
+### `push_screen`
+Sends the screen buffer to the screen. The buffer is not cleared, so later `set_pixel` statements add to the current picture.
+
+```
+set_pixel 1 1 true
+set_pixel 2 2 true
+push_screen
+```
+
+### `clear_screen`
+Clears the screen buffer.
+
+```
+clear_screen
+```
+
+### Controller input
+`[ctrl_bit n]` is an expression, not a statement. It reads the controller each time it runs and returns `true` if button `n` is pressed, otherwise `false`. `n` must be an integer from 0 to 7.
+
+| `n` | Button |
+|---|---|
+| 7 | Start |
+| 6 | Select |
+| 5 | A |
+| 4 | B |
+| 3 | Up |
+| 2 | Right |
+| 1 | Down |
+| 0 | Left |
+
+```
+if [ctrl_bit 3] {
+    y = [- y 1]
+}
+while [not [ctrl_bit 7]] {
+    print_num 0
+}
+```
+
 ---
 
 ## 2. Other Statements
@@ -57,7 +105,7 @@ The first assignment to a name creates the variable. Later assignments overwrite
 
 ```
 x = 3
-x = (+ x 1)
+x = [+ x 1]
 done = false
 c = 'z'
 ```
@@ -68,26 +116,51 @@ A variable created inside a `{ }` block is removed when that block ends. Assigni
 x = 1
 if true {
     y = 2
-    x = (+ x y)
+    x = [+ x y]
 }
 print_num x
 ```
 
 After the `if` block, `y` no longer exists and `x` is 3.
 
-Only the 8 most recently created variables that are still in scope can be used. Using an older one is a compile error. Inside the second operand of an operation, when that operand contains another two-operand operation, only 7 can be used.
+There is no limit on how many variables can be in scope. The 16 most recently created variables that are still in scope take one instruction to read or write. Older ones take three. Inside the second operand of an operation, when that operand contains another two-operand operation, the fast window is 15 variables instead of 16.
 
 ### Pointer Assignment
 Stores the value on the heap and assigns the variable a pointer to it. Read the value back with `drf`.
 
 ```
 p =* 2
-print_num (drf p)
+print_num [drf p]
 ```
 
+### `put`
+Stores the value of an expression on the heap at the current heap position, then moves the heap position forward by one. Unlike pointer assignment, no variable is created and no pointer is returned. `put` and pointer assignment share the same heap, so values are stored in the order these statements run.
+
+```
+p =* 1
+put 2
+put [+ 1 2]
+```
+
+Here `p` points to `1`, and `2` and `3` are stored in the next two heap slots.
+
+**Note**: Pointer addresses are seperated by `2k`. In the example above: `[drf [+ p 2]]` returns `2` and `[drf [+ p 4]]` returns `3`. This is due to my type system. I'm a bit too lazy to do anything about this since it's possible to work with it. 
+
+### `set`
+Overwrites the value that a pointer points to. Takes a pointer, then the new value.
+
+```
+p =* 1
+set p [+ 2 3]
+print_num [drf p]
+```
+
+Here `p` now points to `5`.
+
+### Control Flow
 ### `if`
 ```
-if (eq? x 3) {
+if [eq? x 3] {
     print_num x
 }
 ```
@@ -104,9 +177,9 @@ if done {
 ### `while`
 ```
 i = 0
-while (not (eq? i 5)) {
+while [not [eq? i 5]] {
     print_num i
-    i = (+ i 1)
+    i = [+ i 1]
 }
 ```
 
@@ -125,19 +198,22 @@ A condition counts as false only when it is `false`. Every other value counts as
 | variable | `x` |
 
 ### Operators
-Every operation goes in parentheses, with the operator written first. Operations can be nested.
+Every operation goes in square brackets, with the operator written first. Operations can be nested.
 
 | Operator | Example | Result |
 |---|---|---|
-| `+` | `(+ a b)` | integer sum |
-| `-` | `(- a b)` | integer difference |
-| `eq?` | `(eq? a b)` | `true` if `a` and `b` are equal |
-| `and` | `(and a b)` | `b` if `a` is truthy, otherwise `a` |
-| `or` | `(or a b)` | `b` if `a` is `false`, otherwise `a` |
-| `not` | `(not a)` | `true` if `a` is `false`, otherwise `false` |
-| `drf` | `(drf p)` | the value that pointer `p` points to |
+| `+` | `[+ a b]` | integer sum |
+| `-` | `[- a b]` | integer difference |
+| `eq?` | `[eq? a b]` | `true` if `a` and `b` are equal |
+| `<` | `[< a b]` | `true` if integer `a` is less than `b` |
+| `>` | `[> a b]` | `true` if integer `a` is greater than `b` |
+| `and` | `[and a b]` | `b` if `a` is truthy, otherwise `a` |
+| `or` | `[or a b]` | `b` if `a` is `false`, otherwise `a` |
+| `not` | `[not a]` | `true` if `a` is `false`, otherwise `false` |
+| `drf` | `[drf p]` | the value that pointer `p` points to |
+| `ctrl_bit` | `[ctrl_bit n]` | `true` if controller button `n` is pressed, otherwise `false` (see [Controller input](#controller-input)) |
 
 ```
-print_num (+ (+ 1 2) (- 4 3))
-if (and (eq? x 1) (not done)) { ... }
+print_num [+ [+ 1 2] [- 4 3]]
+if [and [eq? x 1] [not done]] { ... }
 ```

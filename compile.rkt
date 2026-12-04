@@ -16,23 +16,45 @@
                             0
                             (+ 1 (lookup id t)))]))
 
-(define (stack-offset [id : String] [cenv : CEnv]) : Integer
-    (let ((off (lookup id cenv)))
-        (if (> off 7)
-            (error "Variable too deep in the stack to address (offset > 7):" id)
-            off)))
+(define (stack-load [id : String] [cenv : CEnv] [dst : Reg]) : (Listof Instr)
+    (stack-access Lod id cenv dst))
+
+(define (stack-store [id : String] [cenv : CEnv] [src : Reg]) : (Listof Instr)
+    (stack-access Str id cenv src))
+
+(define (stack-access [op : (-> Reg Reg Integer Instr)] [id : String] [cenv : CEnv] [r : Reg]) : (Listof Instr)
+    (let ((off (- (lookup id cenv) stack-bias)))
+        (if (<= off 7)
+            (list (op 'r2 r off))
+            (list (Mov 'r2 'r10)
+                  (Adi 'r10 off)
+                  (op 'r10 r 0)))))
+
+;; I/O store/load
+(define io-base 248)
+(define (IO-Store [reg : Reg] [n : Integer]) : Instr
+    (let ((off (- n io-base)))
+        (if (<= -8 off 7)
+            (Str 'r9 reg off)
+            (error "I/O address out of range for IO-Store:" n))))
+
+(define (IO-Load [reg : Reg] [n : Integer]) : Instr
+    (let ((off (- n io-base)))
+        (if (<= -8 off 7)
+            (Lod 'r9 reg off)
+            (error "I/O address out of range for IO-Store:" n))))
 
 ;; ast compilations
 (define (prog->assembly [prog : Prog]) : String
   (string-join (map instr->string (compile-prog prog)) "\n"))
 
 (define (compile-prog [prog : Prog]) : (Listof Instr)
-    (append (compile-clear-chars) ;; clear char buffer at start
-            (list (Ldi 'r2 240) ;; setting up stack pointer
+    (append (list (Ldi 'r9 io-base) ;; I/O map address register
+                  (Ldi 'r2 (+ 240 stack-bias)) ;; setting up stack pointer
                   (Ldi 'r7 0)   ;; setting up heap pointer
-                  (Ldi 'r3 253) ;; set number display to unsigned
                   (Ldi 'r6 (value->bits #f)) ;; r6 is the false register
-                  (Str 'r3 'r0 0)) 
+                  (IO-Store 'r0 253)) ;; set number display to unsigned
+            (compile-clear-chars) ;; clear char buffer at start
             (compile-statement-block (Prog-stms prog) '() #f) ;; compile the actual program
             ; (list (Jmp 'done)
             ;       (Label 'error)) ;; error handling
@@ -47,7 +69,6 @@
             (list (Label 'done) ;; finish execution
                   (Hlt))))
 
-;; threads the env through the block so assignments are visible to later statements.
 ;; variables introduced in this block are popped off the stack when it ends.
 (define (compile-statement-block [sb : StatementBlock] [cenv : CEnv] [pop? : Boolean #t]) : (Listof Instr)
     (let loop : (Listof Instr)
@@ -66,27 +87,49 @@
         [(WriteChar e)          (cons (compile-write-char e cenv) cenv)]
         [(PushChars)            (cons (compile-push-chars) cenv)]
         [(ClearChars)           (cons (compile-clear-chars) cenv)]
+        [(SetPixel x y v)       (cons (compile-set-pixel x y v cenv) cenv)]
+        [(PushScreen)           (cons (compile-push-screen) cenv)]
+        [(ClearScreen)          (cons (compile-clear-screen) cenv)]
         [(If c b)               (cons (compile-if c b cenv) cenv)]
         [(IfElse c b1 b2)       (cons (compile-if-else c b1 b2 cenv) cenv)]
         [(While c b)            (cons (compile-while c b cenv) cenv)]
-        [(Assignment id e p?)   (compile-assignment id e p? cenv)]))
+        [(Assignment id e p?)   (compile-assignment id e p? cenv)]
+        [(HeapPut e)            (cons (compile-heap-put e cenv) cenv)]
+        [(HeapSet p e)          (cons (compile-heap-set p e cenv) cenv)]))
 
-(define (compile-push-chars)  : (Listof Instr) (list (Ldi 'r14 248) (Str 'r14 'r0 0)))
-(define (compile-clear-chars) : (Listof Instr) (list (Ldi 'r14 249) (Str 'r14 'r0 0)))
+(define (compile-push-chars)    : (Listof Instr) (list (IO-Store 'r0 248)))
+(define (compile-clear-chars)   : (Listof Instr) (list (IO-Store 'r0 249)))
+(define (compile-push-screen)   : (Listof Instr) (list (IO-Store 'r0 245)))
+(define (compile-clear-screen)  : (Listof Instr) (list (IO-Store 'r0 246)))
 
 (define (compile-print-num [e : Expr] [cenv : CEnv]) : (Listof Instr)
     (append (compile-expr e cenv)
             ; (assert-integer 'r1)
             (decode-integer)
-            (list (Ldi 'r14 250)
-                  (Str 'r14 'r1 0))))
+            (list (IO-Store 'r1 250))))
 
 (define (compile-write-char [e : Expr] [cenv : CEnv]) : (Listof Instr)
     (append (compile-expr e cenv)
             ; (assert-char 'r1)
             (decode-char)
-            (list (Ldi 'r14 247)
-                  (Str 'r14 'r1 0))))
+            (list (IO-Store 'r1 247))))
+
+(define (compile-set-pixel [x : Expr] [y : Expr] [v : Expr] [cenv : CEnv]) : (Listof Instr)
+    (let ((pixel-off (gensym 'set-pixel)) (done (gensym 'set-pixel)))
+    (append (compile-expr x cenv)
+            (decode-integer)
+            (list (IO-Store 'r1 240))
+            (compile-expr y cenv)
+            (decode-integer)
+            (list (IO-Store 'r1 241))
+            (compile-expr v cenv)
+            (list (Cmp 'r1 'r6)
+            (Brh 'eq pixel-off)
+            (IO-Store 'r0 242)
+            (Jmp done)
+            (Label pixel-off)
+            (IO-Store 'r0 243)
+            (Label done)))))
 
 (define (compile-if [c : Expr] [b : StatementBlock] [cenv : CEnv]) : (Listof Instr)
     (let ((end-if (gensym 'if)))
@@ -135,15 +178,33 @@
                         (list (Adi 'r7 1)))     ;; inc heap pointer
                         '())
                     (if overwrite?
-                        (list (Str 'r2 'r1 (stack-offset id cenv)))
+                        (stack-store id cenv 'r1)
                         (Push 'r1))) 
         (if overwrite? cenv (cons id cenv)))))
+
+;; puts some value on the heap
+(define (compile-heap-put [e : Expr] [cenv : CEnv]) : (Listof Instr)
+    (append     (compile-expr e cenv)
+                (list (Str 'r7 'r1 0)   ;; put expr value into heap
+                      (Adi 'r7 1))))    ;; inc heap pointer
+
+;; overwrites the heap value that pointer p points to
+(define (compile-heap-set [p : Expr] [e : Expr] [cenv : CEnv]) : (Listof Instr)
+    (append     (compile-expr p cenv)
+                (decode-type pointer-shift)             ;; strip the tag only: r1 = addr (don't load through it)
+                (if (uses-r8? e)
+                    (append (Push 'r1)
+                            (compile-expr e (cons #f cenv))
+                            (Pop 'r8))
+                    (cons (Mov 'r1 'r8)                 ;; r8 = addr
+                          (compile-expr e cenv)))
+                (list (Str 'r8 'r1 0))))                ;; put expr value at addr
 
 ;; declaring it right now: r1 is the return register
 (define (compile-expr [e : Expr] [cenv : CEnv]) : (Listof Instr)
     (match e
         [(Lit d)        (list (Ldi 'r1 (value->bits d)))]
-        [(Var id)       (list (Lod 'r2 'r1 (stack-offset id cenv)))]
+        [(Var id)       (stack-load id cenv 'r1)]
         [(Op1 op e)     (compile-op1 op e cenv)]
         [(Op2 op e1 e2) (compile-op2 op e1 e2 cenv)]))
 
@@ -170,6 +231,25 @@
         ['drf   (append 
                         ; (assert-pointer 'r1)
                         (decode-pointer))]
+        ['ctrl_bit 
+                (let ((loop (gensym 'ctrl_bit)) (end (gensym 'ctrl_bit)) (done (gensym 'ctrl_bit)))
+                (list   (IO-Load 'r10 255)
+                        (Ldi 'r11 #b1)
+                        (Ldi 'r12 (value->bits 1))
+                        (Ldi 'r13 0)
+                        (Label loop)
+                        (Cmp 'r1 'r13)
+                        (Brh 'eq end)
+                        (Rsh 'r10 'r10)
+                        (Sub 'r1 'r12 'r1)
+                        (Jmp loop)
+                        (Label end)
+                        (And 'r11 'r10 'r10)
+                        (Ldi 'r1 (value->bits #t))
+                        (Cmp 'r10 'r13)
+                        (Brh 'ne done)
+                        (Ldi 'r1 (value->bits #f))
+                        (Label done)))]
         ['not   (let ((end (gensym 'not)))
                 (list   (Cmp 'r1 'r6)               ;; anything but #f is truthy
                         (Ldi 'r1 (value->bits #t))
@@ -190,6 +270,20 @@
                   (list (Cmp 'r1 'r8)
                         (Ldi 'r1 (value->bits #t))
                         (Brh 'eq end)
+                        (Ldi 'r1 (value->bits #f))
+                        (Label end))))]
+        ['<     (let ((end (gensym 'lt)))
+                (append 
+                  (list (Cmp 'r8 'r1)
+                        (Ldi 'r1 (value->bits #t))
+                        (Brh 'lt end)
+                        (Ldi 'r1 (value->bits #f))
+                        (Label end))))]
+        ['>     (let ((end (gensym 'gt)))
+                (append 
+                  (list (Cmp 'r1 'r8)
+                        (Ldi 'r1 (value->bits #t))
+                        (Brh 'lt end)
                         (Ldi 'r1 (value->bits #f))
                         (Label end))))]
         ['and   (let ((end (gensym 'and)))

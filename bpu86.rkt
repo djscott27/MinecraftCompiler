@@ -7,7 +7,7 @@
 ;; r6 - #f register
 ;; r7 - heap pointer
 ;; r8 - 2nd arg
-;; r9 - 3rd arg (if I ever have any 3 argument operations)
+;; r9 - I/O base address (248)
 ;; r15 - assertions
 
 ;; ---------------------------------------------------------------
@@ -74,12 +74,16 @@
 ;; ---------------------------------------------------------------
 ;; stack stuff (lives in the 240 bytes of free memory)
 ;; I HEREBY DECLARE: R2 IS THE STACK POINTER! 
+;; r2 is kept stack-bias above the real top of stack so that the whole
+;; -8..7 LOD/STR offset range is usable: slot k lives at r2 + (k - stack-bias).
+(define stack-bias 8)
+
 (define (Push [a : Reg]) : (Listof Instr)
   (list (Adi 'r2 -1)
-        (Str 'r2 a 0)))
+        (Str 'r2 a (- stack-bias))))
 
 (define (Pop [a : Reg]) : (Listof Instr)
-  (list (Lod 'r2 a 0)
+  (list (Lod 'r2 a (- stack-bias))
         (Adi 'r2 1)))
 
 ;; ---------------------------------------------------------------

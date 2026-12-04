@@ -28,8 +28,13 @@
         [(Tok_WriteChar)    (parse-write-char (cdr tokens))]
         [(Tok_PushChars)    (cons (PushChars) (cdr tokens))]
         [(Tok_ClearChars)   (cons (ClearChars) (cdr tokens))]
+        [(Tok_SetPixel)     (parse-set-pixel (cdr tokens))]
+        [(Tok_PushScreen)   (cons (PushScreen) (cdr tokens))]
+        [(Tok_ClearScreen)  (cons (ClearScreen) (cdr tokens))]
         [(Tok_If)           (parse-if (cdr tokens))]
         [(Tok_While)        (parse-while (cdr tokens))]
+        [(Tok_HeapPut)      (parse-heap-put (cdr tokens))]
+        [(Tok_HeapSet)      (parse-heap-set (cdr tokens))]
         [(Tok_Id id)        (if (pair? (cdr tokens))
                                 (let ((pointer? (match (second tokens) 
                                         [(Tok_Assign)       #f]
@@ -49,6 +54,16 @@
             (e  (car pe))
             (r  (cdr pe)))
     (cons (WriteChar e) r)))
+
+(define (parse-set-pixel [tokens : (Listof Token)]) : (Pairof Statement (Listof Token))
+    (let*  ((px (parse-expr tokens))
+            (x  (car px))
+            (py (parse-expr (cdr px)))
+            (y  (car py))
+            (pv (parse-expr (cdr py)))
+            (v  (car pv))
+            (r  (cdr pv)))
+    (cons (SetPixel x y v) r)))
 
 (define (parse-if [tokens : (Listof Token)]) : (Pairof Statement (Listof Token))
     (let*  ((pcond (parse-expr tokens))
@@ -71,6 +86,20 @@
              (r     (cdr pb)))
     (cons (While conde b) r)))
 
+(define (parse-heap-put [tokens : (Listof Token)]) : (Pairof Statement (Listof Token))
+    (let*  ((pe     (parse-expr tokens))
+            (e      (car pe))
+            (r      (cdr pe)))
+    (cons (HeapPut e) r)))
+
+(define (parse-heap-set [tokens : (Listof Token)]) : (Pairof Statement (Listof Token))
+    (let*  ((pp     (parse-expr tokens))
+            (p      (car pp))
+            (pe     (parse-expr (cdr pp)))
+            (e      (car pe))
+            (r      (cdr pe)))
+    (cons (HeapSet p e) r)))
+
 (define (parse-assignment [id : String] [tokens : (Listof Token)] [pointer? : Boolean]) : (Pairof Statement (Listof Token))
     (match tokens
         [(cons _ t)          (let*  ((pe (parse-expr t))
@@ -86,26 +115,29 @@
         [(Tok_Bool l)       (cons (Lit l)  (cdr tokens))]
         [(Tok_Char l)       (cons (Lit l)  (cdr tokens))]
         [(Tok_Id id)        (cons (Var id) (cdr tokens))]
-        [(Tok_OpenParen)    (parse-op (cdr tokens))]
+        [(Tok_OpenSquare)   (parse-op (cdr tokens))]
         [_                  (error "Parser error: expected valid expression token")]))
 
 (define (parse-op [tokens : (Listof Token)]) : (Pairof Expr (Listof Token))
     (let ((op (match (car tokens)
-                [(Tok_Deref)    'drf]
-                [(Tok_Add)      '+]
-                [(Tok_Sub)      '-]
-                [(Tok_EqComp)   'eq?]
-                [(Tok_And)      'and]
-                [(Tok_Or)       'or]
-                [(Tok_Not)      'not]
+                [(Tok_Deref)            'drf]
+                [(Tok_Add)              '+]
+                [(Tok_Sub)              '-]
+                [(Tok_EqComp)           'eq?]
+                [(Tok_LtComp)           '<]
+                [(Tok_GtComp)           '>]
+                [(Tok_And)              'and]
+                [(Tok_Or)               'or]
+                [(Tok_ControllerBit)    'ctrl_bit]
+                [(Tok_Not)              'not]
                 [_         (error "Parser error: unknown operator")]))) 
     (let*  ((pe1 (parse-expr (cdr tokens)))
             (e1  (car pe1)))
-    (if (and (pair? (cdr pe1)) (Tok_CloseParen? (cadr pe1)))
+    (if (and (pair? (cdr pe1)) (Tok_CloseSquare? (cadr pe1)))
         (cons (Op1 op e1) (cddr pe1))
     (let*  ((pe2 (parse-expr (cdr pe1)))
             (e2  (car pe2))
             (r   (cdr pe2)))
-    (if (and (pair? r) (Tok_CloseParen? (car r)))
+    (if (and (pair? r) (Tok_CloseSquare? (car r)))
         (cons (Op2 op e1 e2) (cdr r))
-        (error "Parser error: expected close paren at the end of operation")))))))
+        (error "Parser error: expected close square bracket at the end of operation")))))))

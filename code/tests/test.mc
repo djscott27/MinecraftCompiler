@@ -1,9 +1,9 @@
 {
     if false {
-        print_num (- 2 1)
+        print_num [- 2 1]
         write_char 'a'
     } else {
-        print_num (+ 7 8)
+        print_num [+ 7 8]
         write_char 'H'
     }
 
@@ -15,7 +15,7 @@
         write_char 'b'
     } else {
         write_char '!'
-        print_num (+ (+ 1 2) (- 4 3))
+        print_num [+ [+ 1 2] [- 4 3]]
     }
     push_chars
 }
