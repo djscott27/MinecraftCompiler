@@ -96,6 +96,14 @@ while [not [ctrl_bit 7]] {
 }
 ```
 
+### Random numbers
+`[RAND]` is an expression, not a statement. It takes no operands and returns a new random integer from 0 to 127 each time it runs.
+
+```
+x = [RAND]
+print_num [RAND]
+```
+
 ---
 
 ## 2. Other Statements
@@ -212,6 +220,7 @@ Every operation goes in square brackets, with the operator written first. Operat
 | `not` | `[not a]` | `true` if `a` is `false`, otherwise `false` |
 | `drf` | `[drf p]` | the value that pointer `p` points to |
 | `ctrl_bit` | `[ctrl_bit n]` | `true` if controller button `n` is pressed, otherwise `false` (see [Controller input](#controller-input)) |
+| `RAND` | `[RAND]` | random integer from 0 to 127 (see [Random numbers](#random-numbers)) |
 
 ```
 print_num [+ [+ 1 2] [- 4 3]]

@@ -15,6 +15,7 @@
 (struct Tok_While           () #:transparent)
 (struct Tok_HeapPut         () #:transparent)
 (struct Tok_HeapSet         () #:transparent)
+(struct Tok_Rand            () #:transparent)
 
 
 ;; Tokens that hold data:
@@ -58,6 +59,7 @@
     Tok_Id 
     Tok_HeapPut
     Tok_HeapSet
+    Tok_Rand
     Tok_PointerAssign
     Tok_Assign
     Tok_Deref

@@ -120,6 +120,7 @@
 
 (define (parse-op [tokens : (Listof Token)]) : (Pairof Expr (Listof Token))
     (let ((op (match (car tokens)
+                [(Tok_Rand)             'RAND]
                 [(Tok_Deref)            'drf]
                 [(Tok_Add)              '+]
                 [(Tok_Sub)              '-]
@@ -130,14 +131,26 @@
                 [(Tok_Or)               'or]
                 [(Tok_ControllerBit)    'ctrl_bit]
                 [(Tok_Not)              'not]
-                [_         (error "Parser error: unknown operator")]))) 
+                [_                      (error "Parser error: unknown operator")])))
+    (if (and (pair? (cdr tokens)) (Tok_CloseSquare? (cadr tokens)))
+        (cons (Op0 (check-arity op 0)) (cddr tokens))
     (let*  ((pe1 (parse-expr (cdr tokens)))
             (e1  (car pe1)))
     (if (and (pair? (cdr pe1)) (Tok_CloseSquare? (cadr pe1)))
-        (cons (Op1 op e1) (cddr pe1))
+        (cons (Op1 (check-arity op 1) e1) (cddr pe1))
     (let*  ((pe2 (parse-expr (cdr pe1)))
             (e2  (car pe2))
             (r   (cdr pe2)))
     (if (and (pair? r) (Tok_CloseSquare? (car r)))
-        (cons (Op2 op e1 e2) (cdr r))
-        (error "Parser error: expected close square bracket at the end of operation")))))))
+        (cons (Op2 (check-arity op 2) e1 e2) (cdr r))
+        (error "Parser error: expected close square bracket at the end of operation"))))))))
+
+;; returns op if it takes n operands, errors otherwise
+(define (check-arity [op : Symbol] [n : Integer]) : Symbol
+    (let ((arity (match op
+                    ['RAND                    0]
+                    [(or 'drf 'ctrl_bit 'not) 1]
+                    [_                        2])))
+    (if (= n arity)
+        op
+        (error (format "Parser error: ~a expects ~a operand(s), got ~a" op arity n)))))

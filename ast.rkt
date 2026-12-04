@@ -44,6 +44,7 @@
 (define-type Expr (U
     Lit
     Var
+    Op0
     Op1
     Op2))
 
@@ -52,6 +53,8 @@
 
 ;; operations are surrounded by []  *how semi-racket of me*
 ;; prefix-operators
+(struct Op0 ([op : Symbol]) #:prefab)
+;; operations: 'RAND
 (struct Op1 ([op : Symbol] [e : Expr]) #:prefab)
 ;; operations: 'drf 'not 'ctrl_bit
 (struct Op2 ([op : Symbol] [e1 : Expr] [e2 : Expr]) #:prefab)

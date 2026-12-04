@@ -20,6 +20,7 @@
           (cons #px"^while\\b"          'Tok_While)
           (cons #px"^put\\b"            'Tok_HeapPut)
           (cons #px"^set\\b"            'Tok_HeapSet)
+          (cons #px"^RAND\\b"           'Tok_Rand)
           (cons #px"^\\d+"              'Tok_Int)
           (cons #px"^(true|false)\\b"   'Tok_Bool)
           (cons #px"^'[0-9A-Za-z .!?]'" 'Tok_Char)
@@ -64,6 +65,7 @@
                      ['Tok_While          (Tok_While)]
                      ['Tok_HeapPut        (Tok_HeapPut)]
                      ['Tok_HeapSet        (Tok_HeapSet)]
+                     ['Tok_Rand           (Tok_Rand)]
                      ['Tok_Int            (Tok_Int (assert (string->number matched) exact-integer?))]
                      ['Tok_Bool           (Tok_Bool (string=? matched "true"))]
                      ['Tok_Char           (Tok_Char (string-ref matched 1))]

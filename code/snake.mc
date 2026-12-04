@@ -65,8 +65,14 @@
             put target_y
             SCORE = [+ SCORE 1]
             print_num SCORE
-            APPLE_X = 8
-            APPLE_Y = 8
+            APPLE_X = [RAND]
+            while [> APPLE_X 31] {
+                APPLE_X = [- APPLE_X 31]
+            }
+            APPLE_Y = [RAND]
+            while [> APPLE_Y 31] {
+                APPLE_Y = [- APPLE_Y 31]
+            }
         }
 
         i = 0

@@ -205,6 +205,7 @@
     (match e
         [(Lit d)        (list (Ldi 'r1 (value->bits d)))]
         [(Var id)       (stack-load id cenv 'r1)]
+        [(Op0 op)       (compile-operation op)]
         [(Op1 op e)     (compile-op1 op e cenv)]
         [(Op2 op e1 e2) (compile-op2 op e1 e2 cenv)]))
 
@@ -227,6 +228,9 @@
 
 (define (compile-operation [op : Symbol]) : (Listof Instr)
     (match op
+        ;; Op0
+        ['RAND  (append (list (IO-Load 'r1 254))
+                        (encode-integer))]
         ;; Op1
         ['drf   (append 
                         ; (assert-pointer 'r1)

@@ -38,18 +38,15 @@
         [(eq? v #t)     b-true]
         [(eq? v #f)     b-false]))
 
-(define (encode-pointer) : (Listof Instr)
-    (let ((loop (gensym 'encode-pointer)))
-    (append (list   (Ldi 'r3 pointer-shift)
-                    (Ldi 'r4 1)
-                    (Ldi 'r5 0)
-                    (Label loop)
-                    (Lsh 'r1 'r1)
-                    (Sub 'r3 'r4 'r3)
-                    (Cmp 'r3 'r5)
-                    (Brh 'ne loop)
-                    (Ldi 'r3 type-pointer)
-                    (Xor 'r1 'r3 'r1)))))
+(define (encode-type [shift : Integer] [type : Integer]) : (Listof Instr)
+    (define (shift-instr [s : Integer]) : (Listof Instr)
+        (if (zero? s)
+            '()
+            (cons (Lsh 'r1 'r1) (shift-instr (sub1 s)))))
+    (append (shift-instr shift) (list (Ldi 'r3 type) (Xor 'r1 'r3 'r1))))
+
+(define (encode-integer) : (Listof Instr) (encode-type int-shift type-int))
+(define (encode-pointer) : (Listof Instr) (encode-type pointer-shift type-pointer))
 
 (define (decode-type [shift : Integer]) : (Listof Instr)
     (if (eq? shift 0)
