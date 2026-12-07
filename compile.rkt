@@ -55,17 +55,19 @@
                   (Ldi 'r6 (value->bits #f)) ;; r6 is the false register
                   (IO-Store 'r0 253)) ;; set number display to unsigned
             (compile-clear-chars) ;; clear char buffer at start
+            (compile-clear-screen) ;; clear screen at start
             (compile-statement-block (Prog-stms prog) '() #f) ;; compile the actual program
-            ; (list (Jmp 'done)
-            ;       (Label 'error)) ;; error handling
-            ; (compile-clear-chars)
-            ; (list (Ldi 'r14 247)
-            ;       (Ldi 'r1 (char->display-code #\E))
-            ;       (Str 'r14 'r1 0)
-            ;       (Ldi 'r1 (char->display-code #\R))
-            ;       (Str 'r14 'r1 0)
-            ;       (Str 'r14 'r1 0))
-            ; (compile-push-chars)
+            (if (untyped?) '() (append
+            (list (Jmp 'done)
+                  (Label 'error)) ;; error handling
+            (compile-clear-chars)
+            (list (Ldi 'r14 247)
+                  (Ldi 'r1 (char->display-code #\E))
+                  (Str 'r14 'r1 0)
+                  (Ldi 'r1 (char->display-code #\R))
+                  (Str 'r14 'r1 0)
+                  (Str 'r14 'r1 0))
+            (compile-push-chars)))
             (list (Label 'done) ;; finish execution
                   (Hlt))))
 
@@ -104,13 +106,13 @@
 
 (define (compile-print-num [e : Expr] [cenv : CEnv]) : (Listof Instr)
     (append (compile-expr e cenv)
-            ; (assert-integer 'r1)
+            (assert-integer 'r1)
             (decode-integer)
             (list (IO-Store 'r1 250))))
 
 (define (compile-write-char [e : Expr] [cenv : CEnv]) : (Listof Instr)
     (append (compile-expr e cenv)
-            ; (assert-char 'r1)
+            (assert-char 'r1)
             (decode-char)
             (list (IO-Store 'r1 247))))
 
@@ -134,7 +136,7 @@
 (define (compile-if [c : Expr] [b : StatementBlock] [cenv : CEnv]) : (Listof Instr)
     (let ((end-if (gensym 'if)))
     (append (compile-expr c cenv)
-            ; (assert-boolean 'r1)
+            (assert-boolean 'r1)
             (list (Cmp 'r1 'r6)
                   (Brh 'eq end-if))
             (compile-statement-block b cenv)
@@ -143,7 +145,7 @@
 (define (compile-if-else [c : Expr] [b1 : StatementBlock] [b2 : StatementBlock] [cenv : CEnv]) : (Listof Instr)
     (let ((end-if (gensym 'ifelse)) (else-branch (gensym 'ifelse)))
     (append (compile-expr c cenv)
-            ; (assert-boolean 'r1)
+            (assert-boolean 'r1)
             (list (Cmp 'r1 'r6)
                   (Brh 'eq else-branch))
             (compile-statement-block b1 cenv)
@@ -156,7 +158,7 @@
     (let ((loop-start (gensym 'while-start)) (loop-end (gensym 'while-end)))
     (append (list (Label loop-start))
             (compile-expr c cenv)
-            ; (assert-boolean 'r1)
+            (assert-boolean 'r1)
             (list (Cmp 'r1 'r6)
                   (Brh 'eq loop-end))
             (compile-statement-block b cenv)
@@ -233,7 +235,7 @@
                         (encode-integer))]
         ;; Op1
         ['drf   (append 
-                        ; (assert-pointer 'r1)
+                        (assert-pointer 'r1)
                         (decode-pointer))]
         ['ctrl_bit 
                 (let ((loop (gensym 'ctrl_bit)) (end (gensym 'ctrl_bit)) (done (gensym 'ctrl_bit)))
@@ -262,13 +264,37 @@
                         (Label end)))]
         ;; Op2
         ['+     (append 
-                        ; (assert-integer 'r1)
-                        ; (assert-integer 'r8)
+                        (assert-integer 'r1)
+                        (assert-integer 'r8)
                         (list (Add 'r1 'r8 'r1)))]
+        ['+*    (append 
+                        (assert-integer 'r1)
+                        (decode-integer)
+                        (assert-pointer 'r8)
+                        (list (Mov 'r1 'r3)
+                              (Mov 'r8 'r1))
+                        (decode-type pointer-shift)
+                        (list (Add 'r1 'r3 'r1))
+                        (encode-pointer))]
         ['-     (append 
-                        ; (assert-integer 'r1)
-                        ; (assert-integer 'r8)
+                        (assert-integer 'r1)
+                        (assert-integer 'r8)
                         (list (Sub 'r8 'r1 'r1)))]
+        ['*     (let ((loop (gensym 'mult)) (done (gensym 'mult)))
+                (append
+                (assert-integer 'r1)
+                (assert-integer 'r8)
+                (list (Ldi 'r3 (value->bits 0))
+                      (Ldi 'r4 (value->bits 0))
+                      (Ldi 'r11 (value->bits 1))
+                      (Label loop)
+                      (Cmp 'r8 'r4)
+                      (Brh 'eq done)
+                      (Add 'r3 'r1 'r3)
+                      (Sub 'r8 'r11 'r8)
+                      (Jmp loop)
+                      (Label done)
+                      (Mov 'r3 'r1))))]
         ['eq?   (let ((end (gensym 'eq)))
                 (append 
                   (list (Cmp 'r1 'r8)
@@ -301,4 +327,14 @@
                   (list (Cmp 'r8 'r6)
                         (Brh 'eq end)
                         (Mov 'r8 'r1)
-                        (Label end))))]))
+                        (Label end))))]
+        ['get_pixel   
+                (append
+                (assert-integer 'r1)
+                (assert-integer 'r8)
+                (decode-integer 'r8)
+                (decode-integer)
+                (list (IO-Store 'r8 240)
+                      (IO-Store 'r1 241)
+                      (IO-Load 'r1 244))
+                (encode-integer))]))

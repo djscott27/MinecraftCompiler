@@ -4,6 +4,7 @@
 (require "compile.rkt")
 (require "tokens.rkt")
 (require "ast.rkt")
+(require (only-in "types.rkt" untyped?))
 (provide (all-from-out "lexer.rkt"))
 (provide (all-from-out "parse.rkt"))
 (provide (all-from-out "compile.rkt"))
@@ -25,14 +26,17 @@
     (prog->assembly (parse-file path)))
 
 (module+ main
-    (define files : (Listof String)
+    (define args : (Listof String)
         (vector->list (current-command-line-arguments)))
+    (define files : (Listof String) (remove "--untyped" args))
     (when (not (eq? (length files) 2))
-        (eprintf "usage: racket main.rkt <file> <out>\n")
+        (eprintf "usage: racket main.rkt [--untyped] <file> <out>\n")
         (exit 1))
     (define input : String (first files))
     (define out-path : String (second files))
-    (define asm : String (compile-file input))
+    (define asm : String
+        (parameterize ([untyped? (and (member "--untyped" args) #t)])
+            (compile-file input)))
     (with-output-to-file out-path
         (lambda () (display asm))
         #:exists 'replace)

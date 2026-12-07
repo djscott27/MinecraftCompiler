@@ -122,13 +122,16 @@
     (let ((op (match (car tokens)
                 [(Tok_Rand)             'RAND]
                 [(Tok_Deref)            'drf]
+                [(Tok_PointerAdd)       '+*]
                 [(Tok_Add)              '+]
                 [(Tok_Sub)              '-]
+                [(Tok_Mult)             '*]
                 [(Tok_EqComp)           'eq?]
                 [(Tok_LtComp)           '<]
                 [(Tok_GtComp)           '>]
                 [(Tok_And)              'and]
                 [(Tok_Or)               'or]
+                [(Tok_GetPixel)         'get_pixel]
                 [(Tok_ControllerBit)    'ctrl_bit]
                 [(Tok_Not)              'not]
                 [_                      (error "Parser error: unknown operator")])))

@@ -1,0 +1,169 @@
+{
+    HI_SCORE = 0
+    while true {
+        clear_chars
+        print_num HI_SCORE
+
+        flash_ticks = 10
+        tick_i = 0
+
+        IN_MENU = true
+        falling_sand_x = 15
+        falling_sand_y = 32
+        while IN_MENU {
+            if [ctrl_bit 7] {
+                IN_MENU = false
+            }
+
+            if [and [eq? [get_pixel falling_sand_x [- falling_sand_y 1]] 0] [> falling_sand_y 0]] {
+                if [< falling_sand_y 32] {
+                    set_pixel falling_sand_x falling_sand_y false
+                }
+                falling_sand_y = [- falling_sand_y 1]
+                set_pixel falling_sand_x falling_sand_y true
+            } else {
+                falling_sand_x = [RAND]
+                while [> falling_sand_x 31] {
+                    falling_sand_x = [- falling_sand_x 32]
+                }
+                falling_sand_y = 32
+            }
+            push_screen
+
+            tick_i = [+ 1 tick_i]
+            if [eq? tick_i flash_ticks] {
+                write_char 'H'
+                write_char 'I'
+                write_char ' '
+                write_char 'S'
+                write_char 'C'
+                write_char 'O'
+                write_char 'R'
+                write_char 'E'
+                push_chars
+            }
+            if [eq? tick_i [* 2 flash_ticks]] {
+                clear_chars
+                push_chars
+                tick_i = 0
+            }
+        }
+        clear_screen
+
+        GAME_RUNNING = true
+
+        clear_chars
+        write_char 'S'
+        write_char 'C'
+        write_char 'O'
+        write_char 'R'
+        write_char 'E'
+        push_chars
+
+        print_num 0
+        SCORE = 0
+
+        MOVE_DIR = 0
+
+        SNAKE_HEAD =* 15
+        put 15
+
+        SNAKE_LENGTH = 1
+
+        APPLE_X = 3
+        APPLE_Y = 3
+
+        while GAME_RUNNING {
+            set_pixel APPLE_X APPLE_Y true
+
+            last_dir = MOVE_DIR
+            if [and [ctrl_bit 0] [not [eq? last_dir 2]]] {
+                MOVE_DIR = 0
+            }
+            if [and [ctrl_bit 1] [not [eq? last_dir 3]]] {
+                MOVE_DIR = 1
+            }
+            if [and [ctrl_bit 2] [not [eq? last_dir 0]]] {
+                MOVE_DIR = 2
+            }
+            if [and [ctrl_bit 3] [not [eq? last_dir 1]]] {
+                MOVE_DIR = 3
+            }
+
+            target_x = [drf SNAKE_HEAD]
+            target_y = [drf [+* SNAKE_HEAD 1]]
+
+            if [eq? MOVE_DIR 0] {
+                target_x = [- target_x 1]
+            }
+            if [eq? MOVE_DIR 1] {
+                target_y = [- target_y 1]
+            }
+            if [eq? MOVE_DIR 2] {
+                target_x = [+ target_x 1]
+            }
+            if [eq? MOVE_DIR 3] {
+                target_y = [+ target_y 1]
+            }
+
+            if [or [> target_x 31] [> target_y 31]] {
+                GAME_RUNNING = false
+            } else {
+                ate = [and [eq? target_x APPLE_X] [eq? target_y APPLE_Y]]
+
+                i = 0
+                prev_x = target_x
+                prev_y = target_y
+                while [< i [+ SNAKE_LENGTH SNAKE_LENGTH]] {
+                    p_x = [+* SNAKE_HEAD i]
+                    p_y = [+* p_x 1]
+                    old_x = [drf p_x]
+                    old_y = [drf p_y]
+                    set p_x prev_x
+                    set p_y prev_y
+                    prev_x = old_x
+                    prev_y = old_y
+                    i = [+ i 2]
+                }
+
+                if [not ate] {
+                    set_pixel prev_x prev_y false
+                }
+
+                if [and [eq? [get_pixel target_x target_y] 1] [not ate]] {
+                    GAME_RUNNING = false
+                }
+
+                set_pixel target_x target_y true
+
+                if ate {
+                    SNAKE_LENGTH = [+ SNAKE_LENGTH 1]
+                    put prev_x
+                    put prev_y
+
+                    SCORE = [+ SCORE 1]
+                    print_num SCORE
+
+                    placing = true
+                    while placing {
+                        APPLE_X = [RAND]
+                        while [> APPLE_X 31] {
+                            APPLE_X = [- APPLE_X 32]
+                        }
+                        APPLE_Y = [RAND]
+                        while [> APPLE_Y 31] {
+                            APPLE_Y = [- APPLE_Y 32]
+                        }
+                        placing = [eq? [get_pixel APPLE_X APPLE_Y] 1]
+                    }
+                }
+            }
+            push_screen
+        }
+        set_pixel APPLE_X APPLE_Y false
+
+        if [> SCORE HI_SCORE] {
+            HI_SCORE = SCORE
+        }
+    }
+}

@@ -2,6 +2,8 @@
 (require "bpu86.rkt")
 (provide (all-defined-out))
 
+(define untyped? : (Parameterof Boolean) (make-parameter #f))
+
 ;; ints (not currently doing negatives/signed ints)
 (define int-shift  1)
 (define int-mask   #b1)
@@ -33,6 +35,8 @@
 
 (define (value->bits [v : (U Boolean Integer Char)]) : Integer
     (cond
+        [(and (untyped?) (integer? v))  v]
+        [(and (untyped?) (char? v))     (char->display-code v)]
         [(integer? v)   (arithmetic-shift v int-shift)]
         [(char?    v)   (bitwise-ior (arithmetic-shift (char->display-code v) char-shift) type-char)]
         [(eq? v #t)     b-true]
@@ -43,32 +47,38 @@
         (if (zero? s)
             '()
             (cons (Lsh 'r1 'r1) (shift-instr (sub1 s)))))
-    (append (shift-instr shift) (list (Ldi 'r3 type) (Xor 'r1 'r3 'r1))))
+    (if (untyped?)
+        '()
+        (append (shift-instr shift) (list (Ldi 'r3 type) (Xor 'r1 'r3 'r1)))))
 
 (define (encode-integer) : (Listof Instr) (encode-type int-shift type-int))
 (define (encode-pointer) : (Listof Instr) (encode-type pointer-shift type-pointer))
 
-(define (decode-type [shift : Integer]) : (Listof Instr)
-    (if (eq? shift 0)
+(: decode-type (->* (Integer) (Reg) (Listof Instr)))
+(define (decode-type shift [r 'r1])
+    (if (or (untyped?) (eq? shift 0))
         '()
-        (cons (Rsh 'r1 'r1) (decode-type (sub1 shift)))))
+        (cons (Rsh r r) (decode-type (sub1 shift) r))))
 
-(define (decode-integer) : (Listof Instr) (decode-type int-shift))
+(define (decode-integer [r : Reg 'r1]) : (Listof Instr) (decode-type int-shift r))
 (define (decode-char)    : (Listof Instr) (decode-type char-shift))
 (define (decode-pointer) : (Listof Instr) (append (decode-type pointer-shift) (list (Lod 'r1 'r1 0))))
 
-;; assertions (CURRENTLY REMOVED TO MINIMIZE CODEGEN)
+;; assertions
 ;; r15 is reserved for assertions
 (define (assert-type [mask : Integer] [type : Integer]) : (-> Reg (Listof Instr))
     (λ ([r : Reg])
-        (if (zero? type)
+        (cond
+          [(untyped?) '()]
+          [(zero? type)
             (list   (Ldi 'r15 mask)
                     (And r 'r15 'r0)
-                    (Brh 'ne 'error))
+                    (Brh 'ne 'error))]
+          [else
             (list   (Ldi 'r15 mask)
                     (And r 'r15 'r15)
                     (Adi 'r15 (- type))
-                    (Brh 'ne 'error)))))
+                    (Brh 'ne 'error))])))
 
 (define assert-integer : (-> Reg (Listof Instr)) (assert-type int-mask type-int))
 (define assert-char    : (-> Reg (Listof Instr)) (assert-type char-mask type-char))
@@ -77,7 +87,8 @@
     ;; true (0b0111) and false (0b1111) differ only in bit 3,
     ;; so r is a boolean iff (r & ~0b1000) == 0b0111
     (λ ([r : Reg])
+        (if (untyped?) '()
         (list   (Ldi 'r15 (bitwise-and #xFF (bitwise-not (bitwise-xor b-true b-false))))
                 (And r 'r15 'r15)
                 (Adi 'r15 (- b-true))
-                (Brh 'ne 'error))))
+                (Brh 'ne 'error)))))

@@ -1,3 +1,5 @@
+**Note:** The type system can be turned off with the `--untyped` flag (`racket main.rkt --untyped <file> <out>`). I needed a larger range of integers available, which was difficult with type-tagging. Without type tags, runtime type errors are not checked and values of different types can compare equal, e.g. `[eq? 15 false] -> true`. If I return to this, I'll see about adding bigger integers stored in heap space.
+
 # Language Reference
 
 A program is one `{ ... }` block of statements.
@@ -73,6 +75,17 @@ Clears the screen buffer.
 clear_screen
 ```
 
+### Reading pixels
+`[get_pixel x y]` is an expression, not a statement. It reads one pixel of the screen buffer and returns the integer `1` if the pixel is on, otherwise `0`. Like `set_pixel`, it reads the buffer, so it sees pixels that have been set but not yet pushed.
+
+The result is an integer, not a boolean. Both `0` and `1` count as true in conditions, so compare the result with `eq?`:
+
+```
+if [eq? [get_pixel x y] 1] {
+    done = true
+}
+```
+
 ### Controller input
 `[ctrl_bit n]` is an expression, not a statement. It reads the controller each time it runs and returns `true` if button `n` is pressed, otherwise `false`. `n` must be an integer from 0 to 7.
 
@@ -97,7 +110,7 @@ while [not [ctrl_bit 7]] {
 ```
 
 ### Random numbers
-`[RAND]` is an expression, not a statement. It takes no operands and returns a new random integer from 0 to 127 each time it runs.
+`[RAND]` is an expression, not a statement. It takes no operands and returns a new random integer from 0 to 255 each time it runs.
 
 ```
 x = [RAND]
@@ -152,8 +165,6 @@ put [+ 1 2]
 
 Here `p` points to `1`, and `2` and `3` are stored in the next two heap slots.
 
-**Note**: Pointer addresses are seperated by `2k`. In the example above: `[drf [+ p 2]]` returns `2` and `[drf [+ p 4]]` returns `3`. This is due to my type system. I'm a bit too lazy to do anything about this since it's possible to work with it. 
-
 ### `set`
 Overwrites the value that a pointer points to. Takes a pointer, then the new value.
 
@@ -164,6 +175,18 @@ print_num [drf p]
 ```
 
 Here `p` now points to `5`.
+
+### Pointer arithmetic
+`[+* p n]` returns a pointer `n` heap slots after pointer `p`. `p` must be a pointer and `n` an integer. Use it to reach values stored after `p` with `put`.
+
+```
+p =* 1
+put 2
+put 3
+print_num [drf [+* p 2]]
+```
+
+This prints `3`. Use `+*` rather than `+` for pointers: `+` only works on integers.
 
 ### Control Flow
 ### `if`
@@ -211,6 +234,7 @@ Every operation goes in square brackets, with the operator written first. Operat
 | Operator | Example | Result |
 |---|---|---|
 | `+` | `[+ a b]` | integer sum |
+| `+*` | `[+* p n]` | pointer `n` heap slots after pointer `p` (see [Pointer arithmetic](#pointer-arithmetic)) |
 | `-` | `[- a b]` | integer difference |
 | `eq?` | `[eq? a b]` | `true` if `a` and `b` are equal |
 | `<` | `[< a b]` | `true` if integer `a` is less than `b` |
@@ -220,7 +244,8 @@ Every operation goes in square brackets, with the operator written first. Operat
 | `not` | `[not a]` | `true` if `a` is `false`, otherwise `false` |
 | `drf` | `[drf p]` | the value that pointer `p` points to |
 | `ctrl_bit` | `[ctrl_bit n]` | `true` if controller button `n` is pressed, otherwise `false` (see [Controller input](#controller-input)) |
-| `RAND` | `[RAND]` | random integer from 0 to 127 (see [Random numbers](#random-numbers)) |
+| `get_pixel` | `[get_pixel x y]` | `1` if pixel (`x`, `y`) of the screen buffer is on, otherwise `0` (see [Reading pixels](#reading-pixels)) |
+| `RAND` | `[RAND]` | random integer from 0 to 255 (see [Random numbers](#random-numbers)) |
 
 ```
 print_num [+ [+ 1 2] [- 4 3]]

@@ -13,6 +13,7 @@
           (cons #px"^push\\_chars\\b"   'Tok_PushChars)
           (cons #px"^clear\\_chars\\b"  'Tok_ClearChars)
           (cons #px"^set\\_pixel\\b"    'Tok_SetPixel)
+          (cons #px"^get\\_pixel\\b"    'Tok_GetPixel)
           (cons #px"^push\\_screen\\b"  'Tok_PushScreen)
           (cons #px"^clear\\_screen\\b" 'Tok_ClearScreen)
           (cons #px"^if\\b"             'Tok_If)
@@ -34,8 +35,10 @@
           (cons #px"^\\=\\*"            'Tok_PointerAssign)
           (cons #px"^\\="               'Tok_Assign)
           (cons #px"^drf\\b"            'Tok_Deref)
+          (cons #px"^\\+\\*"            'Tok_PointerAdd)
           (cons #px"^\\+"               'Tok_Add)
           (cons #px"^\\-"               'Tok_Sub)
+          (cons #px"^\\*"               'Tok_Mult)
           (cons #px"^\\["               'Tok_OpenSquare)
           (cons #px"^\\]"               'Tok_CloseSquare)
           (cons #px"^\\{"               'Tok_OpenBracket)
@@ -58,6 +61,7 @@
                      ['Tok_PushChars      (Tok_PushChars)]
                      ['Tok_ClearChars     (Tok_ClearChars)]
                      ['Tok_SetPixel       (Tok_SetPixel)]
+                     ['Tok_GetPixel       (Tok_GetPixel)]
                      ['Tok_PushScreen     (Tok_PushScreen)]
                      ['Tok_ClearScreen    (Tok_ClearScreen)]
                      ['Tok_If             (Tok_If)]
@@ -79,8 +83,10 @@
                      ['Tok_Or             (Tok_Or)]
                      ['Tok_ControllerBit  (Tok_ControllerBit)]
                      ['Tok_Not            (Tok_Not)]
+                     ['Tok_PointerAdd     (Tok_PointerAdd)]
                      ['Tok_Add            (Tok_Add)]
                      ['Tok_Sub            (Tok_Sub)]
+                     ['Tok_Mult           (Tok_Mult)]
                      ['Tok_OpenSquare     (Tok_OpenSquare)]
                      ['Tok_CloseSquare    (Tok_CloseSquare)]
                      ['Tok_OpenBracket    (Tok_OpenBracket)]

@@ -51,11 +51,11 @@
 (struct Lit     ([d : (U Boolean Integer Char)]) #:prefab)
 (struct Var     ([id : String]) #:prefab)
 
-;; operations are surrounded by []  *how semi-racket of me*
+;; operations are surrounded by []
 ;; prefix-operators
 (struct Op0 ([op : Symbol]) #:prefab)
 ;; operations: 'RAND
 (struct Op1 ([op : Symbol] [e : Expr]) #:prefab)
 ;; operations: 'drf 'not 'ctrl_bit
 (struct Op2 ([op : Symbol] [e1 : Expr] [e2 : Expr]) #:prefab)
-;; operations: '+ '- 'eq? '< '> 'and 'or
+;; operations: '+ '+* '- '* 'eq? '< '> 'and 'or 'get_pixel

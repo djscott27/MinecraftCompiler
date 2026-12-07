@@ -8,6 +8,7 @@
 (struct Tok_PushChars       () #:transparent)
 (struct Tok_ClearChars      () #:transparent)
 (struct Tok_SetPixel        () #:transparent)
+(struct Tok_GetPixel        () #:transparent)
 (struct Tok_PushScreen      () #:transparent)
 (struct Tok_ClearScreen     () #:transparent)
 (struct Tok_If              () #:transparent)
@@ -35,8 +36,10 @@
 (struct Tok_Or              () #:transparent)
 (struct Tok_ControllerBit   () #:transparent)
 (struct Tok_Not             () #:transparent)
+(struct Tok_PointerAdd      () #:transparent)
 (struct Tok_Add             () #:transparent)
 (struct Tok_Sub             () #:transparent)
+(struct Tok_Mult            () #:transparent)
 (struct Tok_OpenSquare      () #:transparent)
 (struct Tok_CloseSquare     () #:transparent)
 (struct Tok_OpenBracket     () #:transparent)
@@ -48,6 +51,7 @@
     Tok_PushChars
     Tok_ClearChars
     Tok_SetPixel
+    Tok_GetPixel
     Tok_PushScreen
     Tok_ClearScreen
     Tok_If
@@ -70,8 +74,10 @@
     Tok_Or
     Tok_ControllerBit
     Tok_Not
+    Tok_PointerAdd
     Tok_Add
     Tok_Sub
+    Tok_Mult
     Tok_OpenSquare
     Tok_CloseSquare
     Tok_OpenBracket
