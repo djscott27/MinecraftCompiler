@@ -1,5 +1,11 @@
 **Note:** The type system can be turned off with the `--untyped` flag (`racket main.rkt --untyped <file> <out>`). I needed a larger range of integers available, which was difficult with type-tagging. Without type tags, runtime type errors are not checked and values of different types can compare equal, e.g. `[eq? 15 false] -> true`. If I return to this, I'll see about adding bigger integers stored in heap space.
 
+# Usage
+
+```
+racket main.rkt [--untyped] <file> <out>
+```
+
 # Language Reference
 
 A program is one `{ ... }` block of statements.
